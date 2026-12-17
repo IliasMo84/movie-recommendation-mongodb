@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Recommendation Database</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #0f172a; color: #f8fafc; }
+    .navbar { background-color: #1e293b; border-bottom: 1px solid #334155; }
+    .filter-card, .movie-card, .admin-panel {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .movie-card:hover { transform: translateY(-4px); border-color: #38bdf8; }
+    .movie-poster {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      max-height: 360px;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      background-color: #0f172a;
+    }
+    .rating-badge {
+      background-color: #f59e0b;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+    }
+    .genre-badge {
+      background-color: #334155;
+      color: #38bdf8;
+      font-size: 0.78rem;
+    }
+    .user-rating-chip {
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+    .form-control, .form-select {
+      background-color: #0f172a;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    .form-control:focus, .form-select:focus {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #38bdf8;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark mb-4 py-3">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <span class="navbar-brand fw-bold fs-4 me-2">🎬 Movie Recommendation DB</span>
+      <span id="roleBadge" class="badge bg-info text-dark">Mode Utilisateur</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="text-secondary small d-none d-md-inline">MongoDB : <code>MohammedIlias.movies</code></span>
+      <button id="toggleAdminBtn" class="btn btn-sm btn-outline-warning">🔐 Passer Admin</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container pb-5">
+  <!-- Panneau Admin (visible uniquement en mode Admin) -->
+  <div id="adminSection" class="admin-panel p-4 mb-4 d-none">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h5 class="fw-bold text-warning mb-0">🛠️ Espace Administrateur — Gestion des Films</h5>
+        <small class="text-secondary">Ajouter, modifier ou supprimer des films dans <code>MohammedIlias.movies</code></small>
+      </div>
+      <button id="openCreateModalBtn" class="btn btn-success btn-sm fw-bold">+ Ajouter un film</button>
+    </div>
+    <div class="alert alert-dark border-secondary mb-0 py-2 small text-secondary">
+      Les utilisateurs normaux voient uniquement les boutons de consultation, filtrage, tri et notation.
+    </div>
+  </div>
+
+  <!-- Barre de filtres -->
+  <div class="filter-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small text-secondary">Rechercher un titre</label>
+        <input type="text" id="searchInput" class="form-control" placeholder="Ex: Matrix, Parasite...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Catégorie (Genre)</label>
+        <select id="genreSelect" class="form-select">
+          <option value="">Toutes les catégories</option>
+          <option value="Sci-Fi">Sci-Fi</option>
+          <option value="Action">Action</option>
+          <option value="Animation">Animation</option>
+          <option value="Drama">Drama</option>
+          <option value="Comedy">Comedy</option>
+          <option value="Thriller">Thriller</option>
+          <option value="Adventure">Adventure</option>
+          <option value="Crime">Crime</option>
+          <option value="Fantasy">Fantasy</option>
+          <option value="Music">Music</option>
+          <option value="Mystery">Mystery</option>
+          <option value="Family">Family</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Année min.</label>
+        <input type="number" id="yearInput" class="form-control" placeholder="Ex: 2015" min="1900" max="2030">
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <select id="sortSelect" class="form-select">
+          <option value="desc">Note : Meilleures d'abord</option>
+          <option value="asc">Note : Moins bonnes d'abord</option>
+        </select>
+        <button id="resetBtn" class="btn btn-outline-light">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compteur -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0" id="resultsCount">Chargement des films...</h5>
+  </div>
+
+  <!-- Grille des films -->
+  <div class="row g-4" id="moviesGrid"></div>
+</div>
+
+<!-- Modal Connexion Admin -->
+<div class="modal fade" id="adminLoginModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content bg-dark text-light border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title">Connexion Admin</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label">Code PIN Admin</label>
+        <input type="password" id="adminPinInput" class="form-control" placeholder="PIN par défaut : 1234">
+        <div id="adminLoginError" class="text-danger small mt-2 d-none">Code PIN incorrect.</div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-warning btn-sm fw-bold" id="confirmAdminBtn">Valider</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal pour noter un film (User & Admin) -->
+<div class="modal fade" id="rateModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark text-light border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title" id="rateModalTitle">Noter le film</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="rateMovieId">
+        <div class="mb-3">
+          <label class="form-label">Votre nom d'utilisateur *</label>
+          <input type="text" id="rateUser" class="form-control" placeholder="Ex: Ilias" required>
+          <div class="form-text text-secondary">Si ce nom existe déjà sur ce film, sa note sera mise à jour.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Note (1 à 5)</label>
+          <select id="rateScore" class="form-select">
+            <option value="5">★★★★★ (5 - Excellent)</option>
+            <option value="4">★★★★☆ (4 - Très bon)</option>
+            <option value="3">★★★☆☆ (3 - Correct)</option>
+            <option value="2">★★☆☆☆ (2 - Moyen)</option>
+            <option value="1">★☆☆☆☆ (1 - Mauvais)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-warning fw-bold" id="submitRatingBtn">Enregistrer la note</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Admin : Ajouter / Modifier un film -->
+<div class="modal fade" id="movieFormModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content bg-dark text-light border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title" id="movieFormTitle">Ajouter un film</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="formMovieId">
+        <input type="hidden" id="formMode" value="create">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label">Titre *</label>
+            <input type="text" id="formTitle" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Année de sortie *</label>
+            <input type="number" id="formYear" class="form-control" min="1880" max="2100" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Réalisateur *</label>
+            <input type="text" id="formDirector" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Affiche (chemin relatif)</label>
+            <input type="text" id="formPoster" class="form-control" placeholder="images/mon_film.jpg">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Genres (séparés par des virgules) *</label>
+            <input type="text" id="formGenres" class="form-control" placeholder="Action, Sci-Fi" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Acteurs (séparés par des virgules)</label>
+            <input type="text" id="formActors" class="form-control" placeholder="Acteur 1, Acteur 2">
+          </div>
+          <div class="col-md-6" id="initialScoreWrapper">
+            <label class="form-label">Note initiale (1 à 5)</label>
+            <select id="formInitialScore" class="form-select">
+              <option value="5">5 / 5</option>
+              <option value="4" selected>4 / 5</option>
+              <option value="3">3 / 5</option>
+              <option value="2">2 / 5</option>
+              <option value="1">1 / 5</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary fw-bold" id="saveMovieBtn">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let isAdmin = false;
+  let adminPin = '';
+  let currentMovies = [];
+
+  const moviesGrid = document.getElementById('moviesGrid');
+  const resultsCount = document.getElementById('resultsCount');
+  const searchInput = document.getElementById('searchInput');
+  const genreSelect = document.getElementById('genreSelect');
+  const yearInput = document.getElementById('yearInput');
+  const sortSelect = document.getElementById('sortSelect');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const roleBadge = document.getElementById('roleBadge');
+  const toggleAdminBtn = document.getElementById('toggleAdminBtn');
+  const adminSection = document.getElementById('adminSection');
+
+  const rateModal = new bootstrap.Modal(document.getElementById('rateModal'));
+  const adminLoginModal = new bootstrap.Modal(document.getElementById('adminLoginModal'));
+  const movieFormModal = new bootstrap.Modal(document.getElementById('movieFormModal'));
+
+  function updateRoleUI() {
+    if (isAdmin) {
+      roleBadge.className = 'badge bg-warning text-dark';
+      roleBadge.textContent = 'Mode Admin';
+      toggleAdminBtn.className = 'btn btn-sm btn-warning fw-bold';
+      toggleAdminBtn.textContent = '🔓 Quitter Admin';
+      adminSection.classList.remove('d-none');
+    } else {
+      roleBadge.className = 'badge bg-info text-dark';
+      roleBadge.textContent = 'Mode Utilisateur';
+      toggleAdminBtn.className = 'btn btn-sm btn-outline-warning';
+      toggleAdminBtn.textContent = '🔐 Passer Admin';
+      adminSection.classList.add('d-none');
+    }
+    renderMovies(currentMovies);
+  }
+
+  toggleAdminBtn.addEventListener('click', () => {
+    if (isAdmin) {
+      isAdmin = false;
+      adminPin = '';
+      updateRoleUI();
+    } else {
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminLoginError').classList.add('d-none');
+      adminLoginModal.show();
+    }
+  });
+
+  document.getElementById('confirmAdminBtn').addEventListener('click', async () => {
+    const pin = document.getElementById('adminPinInput').value.trim();
+    const res = await fetch(`api.php?check_admin=1&pin=${encodeURIComponent(pin)}`);
+    const json = await res.json();
+
+    if (json.status === 'success' && json.is_admin) {
+      isAdmin = true;
+      adminPin = pin;
+      adminLoginModal.hide();
+      updateRoleUI();
+    } else {
+      document.getElementById('adminLoginError').classList.remove('d-none');
+    }
+  });
+
+  function renderMovies(movies) {
+    resultsCount.textContent = `${movies.length} film(s) trouvé(s)`;
+
+    if (movies.length === 0) {
+      moviesGrid.innerHTML = `<div class="col-12 text-center text-secondary py-5">Aucun film ne correspond à ces critères.</div>`;
+      return;
+    }
+
+    moviesGrid.innerHTML = movies.map((movie, index) => {
+      const fallbackImg = `https://placehold.co/400x600/1e293b/38bdf8?text=${encodeURIComponent(movie.title)}`;
+      const posterSrc = movie.poster ? movie.poster : fallbackImg;
+      const safeTitle = movie.title.replace(/'/g, "\\'");
+      const actorsList = Array.isArray(movie.actors) ? movie.actors.join(', ') : '';
+      const genresList = Array.isArray(movie.genres) ? movie.genres : [];
+      const ratingsList = Array.isArray(movie.ratings_list) ? movie.ratings_list : [];
+
+      const ratingsChipsHtml = ratingsList.length > 0
+        ? ratingsList.map(r => `<span class="user-rating-chip">👤 <strong>${r.user}</strong> : ★ ${r.score}</span>`).join('')
+        : `<span class="text-secondary small">Aucune note enregistrée</span>`;
+
+      const adminActionsHtml = isAdmin ? `
+        <div class="d-flex gap-2 mt-2">
+          <button class="btn btn-outline-info btn-sm w-50" onclick="openEditModal('${movie._id}')">✏️ Modifier</button>
+          <button class="btn btn-outline-danger btn-sm w-50" onclick="deleteMovie('${movie._id}', '${safeTitle}')">🗑️ Supprimer</button>
+        </div>
+      ` : '';
+
+      return `
+        <div class="col-md-6 col-lg-4">
+          <div class="movie-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <img
+                src="${posterSrc}"
+                alt="${movie.title}"
+                class="movie-poster"
+                onerror="this.onerror=null; this.src='${fallbackImg}';"
+              >
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge bg-secondary">#${index + 1}</span>
+                <span class="rating-badge">★ ${Number(movie.average_rating).toFixed(2)} / 5 <small class="fw-normal">(${movie.rating_count})</small></span>
+              </div>
+              <h5 class="fw-bold mb-1">${movie.title} <span class="text-secondary fw-normal">(${movie.release_year})</span></h5>
+              <p class="small text-secondary mb-2">Réalisateur : <strong class="text-light">${movie.director}</strong></p>
+              <div class="mb-2 d-flex flex-wrap gap-1">
+                ${genresList.map(g => `<span class="badge genre-badge">${g}</span>`).join('')}
+              </div>
+              <p class="small text-secondary mb-2">Acteurs : ${actorsList}</p>
+              <div class="mb-3">
+                <div class="small text-secondary mb-1">Notes enregistrées :</div>
+                <div class="d-flex flex-wrap gap-1">${ratingsChipsHtml}</div>
+              </div>
+            </div>
+            <div>
+              <button class="btn btn-outline-warning btn-sm w-100" onclick="openRateModal('${movie._id}', '${safeTitle}')">
+                + Noter / Modifier ma note
+              </button>
+              ${adminActionsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadMovies() {
+    const params = new URLSearchParams({
+      search: searchInput.value,
+      genre: genreSelect.value,
+      min_year: yearInput.value,
+      sort: sortSelect.value
+    });
+
+    try {
+      const res = await fetch(`api.php?${params.toString()}`);
+      const json = await res.json();
+
+      if (json.status !== 'success') {
+        moviesGrid.innerHTML = `<div class="col-12"><div class="alert alert-danger">${json.message}</div></div>`;
+        return;
+      }
+
+      currentMovies = json.data;
+      renderMovies(currentMovies);
+    } catch (err) {
+      moviesGrid.innerHTML = `<div class="col-12"><div class="alert alert-danger">Erreur de connexion à api.php : ${err.message}</div></div>`;
+    }
+  }
+
+  function openRateModal(id, title) {
+    document.getElementById('rateMovieId').value = id;
+    document.getElementById('rateModalTitle').textContent = `Noter : ${title}`;
+    document.getElementById('rateUser').value = '';
+    rateModal.show();
+  }
+
+  document.getElementById('submitRatingBtn').addEventListener('click', async () => {
+    const movie_id = document.getElementById('rateMovieId').value;
+    const user = document.getElementById('rateUser').value.trim();
+    const score = document.getElementById('rateScore').value;
+
+    if (!user) {
+      alert('Veuillez entrer votre nom d’utilisateur.');
+      return;
+    }
+
+    const res = await fetch('api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'rate', movie_id, user, score })
+    });
+
+    const json = await res.json();
+    if (json.status === 'success') {
+      rateModal.hide();
+      loadMovies();
+    } else {
+      alert(json.message);
+    }
+  });
+
+  // --- Fonctions Admin : Ajouter / Modifier / Supprimer ---
+  document.getElementById('openCreateModalBtn').addEventListener('click', () => {
+    document.getElementById('formMode').value = 'create';
+    document.getElementById('formMovieId').value = '';
+    document.getElementById('movieFormTitle').textContent = 'Ajouter un film';
+    document.getElementById('formTitle').value = '';
+    document.getElementById('formYear').value = '';
+    document.getElementById('formDirector').value = '';
+    document.getElementById('formPoster').value = '';
+    document.getElementById('formGenres').value = '';
+    document.getElementById('formActors').value = '';
+    document.getElementById('formInitialScore').value = '4';
+    document.getElementById('initialScoreWrapper').classList.remove('d-none');
+    movieFormModal.show();
+  });
+
+  function openEditModal(id) {
+    const movie = currentMovies.find(m => m._id === id);
+    if (!movie) return;
+
+    document.getElementById('formMode').value = 'update';
+    document.getElementById('formMovieId').value = movie._id;
+    document.getElementById('movieFormTitle').textContent = `Modifier : ${movie.title}`;
+    document.getElementById('formTitle').value = movie.title || '';
+    document.getElementById('formYear').value = movie.release_year || '';
+    document.getElementById('formDirector').value = movie.director || '';
+    document.getElementById('formPoster').value = movie.poster || '';
+    document.getElementById('formGenres').value = Array.isArray(movie.genres) ? movie.genres.join(', ') : '';
+    document.getElementById('formActors').value = Array.isArray(movie.actors) ? movie.actors.join(', ') : '';
+    document.getElementById('initialScoreWrapper').classList.add('d-none');
+    movieFormModal.show();
+  }
+
+  document.getElementById('saveMovieBtn').addEventListener('click', async () => {
+    if (!isAdmin) return;
+
+    const mode = document.getElementById('formMode').value;
+    const payload = {
+      action: mode === 'update' ? 'update_movie' : 'create_movie',
+      admin_pin: adminPin,
+      movie_id: document.getElementById('formMovieId').value,
+      title: document.getElementById('formTitle').value.trim(),
+      release_year: document.getElementById('formYear').value,
+      director: document.getElementById('formDirector').value.trim(),
+      poster: document.getElementById('formPoster').value.trim(),
+      genres: document.getElementById('formGenres').value.trim(),
+      actors: document.getElementById('formActors').value.trim(),
+      initial_score: document.getElementById('formInitialScore').value
+    };
+
+    const res = await fetch('api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const json = await res.json();
+    if (json.status === 'success') {
+      movieFormModal.hide();
+      loadMovies();
+    } else {
+      alert(json.message);
+    }
+  });
+
+  async function deleteMovie(id, title) {
+    if (!isAdmin) return;
+    if (!confirm(`Supprimer définitivement le film "${title}" ?`)) return;
+
+    const res = await fetch('api.php', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ movie_id: id, admin_pin: adminPin })
+    });
+
+    const json = await res.json();
+    if (json.status === 'success') {
+      loadMovies();
+    } else {
+      alert(json.message);
+    }
+  }
+
+  [searchInput, genreSelect, yearInput, sortSelect].forEach(el => {
+    el.addEventListener('input', loadMovies);
+    el.addEventListener('change', loadMovies);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    genreSelect.value = '';
+    yearInput.value = '';
+    sortSelect.value = 'desc';
+    loadMovies();
+  });
+
+  loadMovies();
+</script>
+</body>
+</html>
