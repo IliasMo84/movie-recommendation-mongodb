@@ -5,56 +5,203 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Movie Recommendation Database</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { background-color: #0f172a; color: #f8fafc; }
-    .navbar { background-color: #1e293b; border-bottom: 1px solid #334155; }
-    .filter-card, .movie-card, .admin-panel {
-      background-color: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+    :root {
+      --bg: #090b10;
+      --surface: #11141b;
+      --surface-elevated: #171b24;
+      --border: #272c38;
+      --border-light: #343a48;
+      --text: #f4f5f7;
+      --muted: #9da3af;
+      --accent: #d4ff5f;
+      --accent-dark: #1a210c;
+      --danger: #ff7a90;
     }
-    .movie-card:hover { transform: translateY(-4px); border-color: #38bdf8; }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 0%, rgba(212, 255, 95, 0.055), transparent 24rem),
+        var(--bg);
+      color: var(--text);
+      font-family: "DM Sans", sans-serif;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, h4, h5, h6, .navbar-brand {
+      font-family: "Manrope", sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .navbar {
+      background: rgba(9, 11, 16, 0.88);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+    }
+
+    .navbar-brand {
+      color: var(--text) !important;
+      letter-spacing: -0.03em;
+    }
+
+    code {
+      color: #cbd0da;
+    }
+
+    .filter-card, .movie-card, .admin-panel {
+      background: linear-gradient(145deg, rgba(23, 27, 36, 0.96), rgba(17, 20, 27, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .filter-card {
+      background: var(--surface);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+    }
+
+    .movie-card {
+      overflow: hidden;
+      transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+
+    .movie-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--border-light);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.28);
+    }
+
     .movie-poster {
       width: 100%;
       aspect-ratio: 2 / 3;
-      max-height: 360px;
       object-fit: cover;
       object-position: top center;
-      border-radius: 8px;
-      margin-bottom: 1rem;
-      background-color: #0f172a;
+      border-radius: 11px;
+      margin-bottom: 1.25rem;
+      background: #08090d;
     }
+
     .rating-badge {
-      background-color: #f59e0b;
-      color: #0f172a;
+      background: var(--accent);
+      color: var(--accent-dark);
       font-weight: 700;
-      padding: 0.35rem 0.65rem;
-      border-radius: 8px;
+      padding: 0.38rem 0.68rem;
+      border-radius: 999px;
     }
+
     .genre-badge {
-      background-color: #334155;
-      color: #38bdf8;
+      background: #202530;
+      color: #cbd1dc;
+      border: 1px solid #2d3441;
       font-size: 0.78rem;
+      border-radius: 999px;
+      padding: 0.38rem 0.62rem;
+      font-weight: 500;
     }
+
     .user-rating-chip {
-      background-color: #0f172a;
-      border: 1px solid #334155;
-      color: #e2e8f0;
+      background: #0d1016;
+      border: 1px solid var(--border);
+      color: #ccd1da;
       font-size: 0.75rem;
-      padding: 0.2rem 0.5rem;
-      border-radius: 6px;
+      padding: 0.32rem 0.58rem;
+      border-radius: 999px;
     }
+
     .form-control, .form-select {
-      background-color: #0f172a;
-      border-color: #334155;
-      color: #f8fafc;
+      background-color: #0d1016;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      min-height: 44px;
     }
+
     .form-control:focus, .form-select:focus {
-      background-color: #0f172a;
-      color: #f8fafc;
-      border-color: #38bdf8;
-      box-shadow: none;
+      background-color: #0d1016;
+      color: var(--text);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(212, 255, 95, 0.10);
+    }
+
+    .form-control::placeholder {
+      color: #686f7c;
+    }
+
+    .form-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .btn {
+      border-radius: 9px;
+      font-weight: 600;
+    }
+
+    .btn-warning, .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-warning:hover, .btn-primary:hover, .btn-warning:focus, .btn-primary:focus {
+      background: #c8f24f;
+      border-color: #c8f24f;
+      color: var(--accent-dark);
+    }
+
+    .btn-outline-light, .btn-outline-warning, .btn-outline-info {
+      color: #dde1e7;
+      border-color: var(--border-light);
+    }
+
+    .btn-outline-warning:hover,
+    .btn-outline-info:hover,
+    .btn-outline-light:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-outline-danger {
+      color: var(--danger);
+      border-color: rgba(255, 122, 144, 0.38);
+    }
+
+    .btn-outline-danger:hover {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #1a0d10;
+    }
+
+    .badge {
+      border: 0;
+    }
+
+    .modal-content {
+      background: var(--surface-elevated) !important;
+      border: 1px solid var(--border-light) !important;
+      border-radius: 16px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header, .modal-footer {
+      border-color: var(--border) !important;
+    }
+
+    .alert-dark {
+      background: #0d1016;
+      color: var(--muted) !important;
+    }
+
+    .text-secondary {
+      color: var(--muted) !important;
+    }
+
+    #resultsCount {
+      font-size: 1.05rem;
+      color: #cfd4dc;
     }
   </style>
 </head>
@@ -63,12 +210,12 @@
 <nav class="navbar navbar-dark mb-4 py-3">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
-      <span class="navbar-brand fw-bold fs-4 me-2">🎬 Movie Recommendation DB</span>
+      <span class="navbar-brand fw-bold fs-4 me-2">Movie Recommendation DB</span>
       <span id="roleBadge" class="badge bg-info text-dark">Mode Utilisateur</span>
     </div>
     <div class="d-flex align-items-center gap-2">
       <span class="text-secondary small d-none d-md-inline">MongoDB : <code>MohammedIlias.movies</code></span>
-      <button id="toggleAdminBtn" class="btn btn-sm btn-outline-warning">🔐 Passer Admin</button>
+      <button id="toggleAdminBtn" class="btn btn-sm btn-outline-warning">Passer Admin</button>
     </div>
   </div>
 </nav>
@@ -78,7 +225,7 @@
   <div id="adminSection" class="admin-panel p-4 mb-4 d-none">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
-        <h5 class="fw-bold text-warning mb-0">🛠️ Espace Administrateur — Gestion des Films</h5>
+        <h5 class="fw-bold text-warning mb-0">Espace Administrateur — Gestion des Films</h5>
         <small class="text-secondary">Ajouter, modifier ou supprimer des films dans <code>MohammedIlias.movies</code></small>
       </div>
       <button id="openCreateModalBtn" class="btn btn-success btn-sm fw-bold">+ Ajouter un film</button>
@@ -175,11 +322,11 @@
         <div class="mb-3">
           <label class="form-label">Note (1 à 5)</label>
           <select id="rateScore" class="form-select">
-            <option value="5">★★★★★ (5 - Excellent)</option>
-            <option value="4">★★★★☆ (4 - Très bon)</option>
-            <option value="3">★★★☆☆ (3 - Correct)</option>
-            <option value="2">★★☆☆☆ (2 - Moyen)</option>
-            <option value="1">★☆☆☆☆ (1 - Mauvais)</option>
+            <option value="5">5 / 5 - Excellent</option>
+            <option value="4">4 / 5 - Très bon</option>
+            <option value="3">3 / 5 - Correct</option>
+            <option value="2">2 / 5 - Moyen</option>
+            <option value="1">1 / 5 - Mauvais</option>
           </select>
         </div>
       </div>
@@ -274,13 +421,13 @@
       roleBadge.className = 'badge bg-warning text-dark';
       roleBadge.textContent = 'Mode Admin';
       toggleAdminBtn.className = 'btn btn-sm btn-warning fw-bold';
-      toggleAdminBtn.textContent = '🔓 Quitter Admin';
+      toggleAdminBtn.textContent = 'Quitter Admin';
       adminSection.classList.remove('d-none');
     } else {
       roleBadge.className = 'badge bg-info text-dark';
       roleBadge.textContent = 'Mode Utilisateur';
       toggleAdminBtn.className = 'btn btn-sm btn-outline-warning';
-      toggleAdminBtn.textContent = '🔐 Passer Admin';
+      toggleAdminBtn.textContent = 'Passer Admin';
       adminSection.classList.add('d-none');
     }
     renderMovies(currentMovies);
@@ -330,13 +477,13 @@
       const ratingsList = Array.isArray(movie.ratings_list) ? movie.ratings_list : [];
 
       const ratingsChipsHtml = ratingsList.length > 0
-        ? ratingsList.map(r => `<span class="user-rating-chip">👤 <strong>${r.user}</strong> : ★ ${r.score}</span>`).join('')
+        ? ratingsList.map(r => `<span class="user-rating-chip"><strong>${r.user}</strong> : ${r.score} / 5</span>`).join('')
         : `<span class="text-secondary small">Aucune note enregistrée</span>`;
 
       const adminActionsHtml = isAdmin ? `
         <div class="d-flex gap-2 mt-2">
-          <button class="btn btn-outline-info btn-sm w-50" onclick="openEditModal('${movie._id}')">✏️ Modifier</button>
-          <button class="btn btn-outline-danger btn-sm w-50" onclick="deleteMovie('${movie._id}', '${safeTitle}')">🗑️ Supprimer</button>
+          <button class="btn btn-outline-info btn-sm w-50" onclick="openEditModal('${movie._id}')">Modifier</button>
+          <button class="btn btn-outline-danger btn-sm w-50" onclick="deleteMovie('${movie._id}', '${safeTitle}')">Supprimer</button>
         </div>
       ` : '';
 
@@ -352,7 +499,7 @@
               >
               <div class="d-flex justify-content-between align-items-start mb-2">
                 <span class="badge bg-secondary">#${index + 1}</span>
-                <span class="rating-badge">★ ${Number(movie.average_rating).toFixed(2)} / 5 <small class="fw-normal">(${movie.rating_count})</small></span>
+                <span class="rating-badge">${Number(movie.average_rating).toFixed(2)} / 5 <small class="fw-normal">(${movie.rating_count})</small></span>
               </div>
               <h5 class="fw-bold mb-1">${movie.title} <span class="text-secondary fw-normal">(${movie.release_year})</span></h5>
               <p class="small text-secondary mb-2">Réalisateur : <strong class="text-light">${movie.director}</strong></p>
